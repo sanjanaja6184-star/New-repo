@@ -1396,53 +1396,53 @@ def submit_deposit():
 # ============================================
 
 import os
+import signal
+import sys
 
-telegram_bot_started = False
+bot_running = False
+telegram_app = None
 
-def run_telegram_bot():
-    """Run Telegram bot in a separate thread using asyncio"""
-    global telegram_bot_started
-    if telegram_bot_started:
-        return
-    telegram_bot_started = True
+def run_telegram_bot_blocking():
+    """Run Telegram bot - blocking call"""
+    global telegram_app, bot_running
     
-    async def start_bot():
+    try:
+        print("\n" + "="*60)
+        print("🤖 STARTING TELEGRAM ADMIN BOT...")
+        print("="*60)
+        
         telegram_app = Application.builder().token(BOT_TOKEN).build()
         telegram_app.add_handler(CommandHandler("start", cmd_start))
         telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_button_text))
         
-        print("\n" + "="*60)
-        print("📋 TELEGRAM ADMIN BOT STARTED!")
-        print("="*60)
+        print("📋 Telegram Bot Commands:")
         print("/start - Open Admin Panel with Buttons")
         print(f"Admin ID: {ADMIN_ID}")
         print("="*60 + "\n")
         
-        await telegram_app.initialize()
-        await telegram_app.start()
-        await telegram_app.updater.start_polling(allowed_updates=Update.ALL_TYPES)
+        bot_running = True
+        print("✅ Bot polling started!")
+        telegram_app.run_polling(allowed_updates=Update.ALL_TYPES, stop_signals=(signal.SIGINT, signal.SIGTERM))
         
-        while True:
-            await asyncio.sleep(3600)
-    
-    def run_async_bot():
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        try:
-            loop.run_until_complete(start_bot())
-        except Exception as e:
-            print(f"❌ Telegram Bot Error: {e}")
-    
-    bot_thread = threading.Thread(target=run_async_bot, daemon=True)
+    except Exception as e:
+        print(f"❌ Bot Error: {e}")
+        import traceback
+        traceback.print_exc()
+
+def run_telegram_bot_thread():
+    """Run bot in separate thread"""
+    bot_thread = threading.Thread(target=run_telegram_bot_blocking, daemon=False)
     bot_thread.start()
-    print("✅ Telegram Bot thread started!")
+    return bot_thread
 
 def run_flask():
-    print("🌐 Starting Flask API on port 5000...")
-    app.run(host='0.0.0.0', port=5000, debug=False, use_reloader=False)
+    """Run Flask on port 5000"""
+    port = int(os.environ.get("PORT", 5000))
+    print(f"🌐 Starting Flask API on port {port}...")
+    app.run(host='0.0.0.0', port=port, debug=False, use_reloader=False, threaded=True)
 
 def initialize_app():
-    """Initialize everything when app is imported (for gunicorn)"""
+    """Initialize when app is imported (for gunicorn)"""
     print("\n" + "="*60)
     print("🚀 Search Dashboard - Backend Starting...")
     print("="*60 + "\n")
@@ -1457,18 +1457,45 @@ def initialize_app():
             print("⚠️ Warning: Some Pyrogram sessions may not be connected")
     
     if BOT_TOKEN:
-        print("🤖 Starting Telegram Bot in background...")
-        run_telegram_bot()
+        print("🤖 Starting Telegram Bot in background thread...")
+        run_telegram_bot_thread()
     else:
-        print("⚠️ BOT_TOKEN not set! Telegram Bot will not start.")
+        print("⚠️ BOT_TOKEN not set - Bot will not start")
 
 initialize_app()
 
 def main():
-    """Run Flask directly (for local testing)"""
-    port = int(os.environ.get("PORT", 5000))
-    print(f"🌐 Starting Flask API on port {port}...")
-    app.run(host='0.0.0.0', port=port, debug=False)
+    """Main entry point for direct execution"""
+    print("\n" + "="*60)
+    print("🚀 Search Dashboard - Backend Starting...")
+    print("="*60 + "\n")
+    
+    init_files()
+    print("✅ Files initialized")
+    
+    init_pyrogram_clients()
+    
+    if number_search_client or username_search_clients:
+        if not ensure_pyrogram_session():
+            print("⚠️ Warning: Some Pyrogram sessions may not be connected")
+    
+    if not BOT_TOKEN:
+        print("\n⚠️ BOT_TOKEN not set! Starting Flask API only...")
+        port = int(os.environ.get("PORT", 5000))
+        app.run(host='0.0.0.0', port=port, debug=False)
+        return
+    
+    print("\n🤖 Starting Telegram Bot + Flask API...\n")
+    
+    # Start bot in separate thread
+    bot_thread = run_telegram_bot_thread()
+    
+    # Give bot time to initialize
+    import time
+    time.sleep(2)
+    
+    # Run Flask on main thread
+    run_flask()
 
 if __name__ == "__main__":
     main()
