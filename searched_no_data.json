@@ -1,0 +1,44 @@
+{
+  "number_+919661948912": {
+    "query": "+919661948912",
+    "search_type": "number",
+    "timestamp": 1764459954.1551137,
+    "has_result": true
+  },
+  "username_@ishowdc": {
+    "query": "@ISHOWDC",
+    "search_type": "username",
+    "timestamp": 1764459141.6161332,
+    "has_result": false
+  },
+  "number_+917067101161": {
+    "query": "+917067101161",
+    "search_type": "number",
+    "timestamp": 1764459090.3947225,
+    "has_result": false
+  },
+  "number_+917878545757": {
+    "query": "+917878545757",
+    "search_type": "number",
+    "timestamp": 1764458738.526131,
+    "has_result": true
+  },
+  "username_ishowdc": {
+    "query": "@ISHOWDC",
+    "search_type": "username",
+    "timestamp": 1764459327.7879984,
+    "has_result": false
+  },
+  "userid_575656565": {
+    "query": "575656565",
+    "search_type": "userid",
+    "timestamp": 1764459982.7009797,
+    "has_result": false
+  },
+  "userid_57565656": {
+    "query": "57565656",
+    "search_type": "userid",
+    "timestamp": 1764460012.8418217,
+    "has_result": false
+  }
+}
